@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuclear MD - AI-Powered Nuclear Medicine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Source Code Pro (kao zamena za Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Source+Code+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- three.js za 3D pozadinu -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* Definisanje CSS varijabli za teme */
+        :root {
+            --bg-color: #000000;
+            --text-color: #B7B7B7;
+            --heading-color: #E2E8F0;
+            --primary-color: #38BDF8;
+            --secondary-color: #A78BFA;
+            --panel-bg-color: rgba(29, 27, 27, 0.5);
+            --border-color: rgba(55, 55, 55, 0.5);
+            --accent-bg-color: #1D1B1B;
+        }
+
+        .light-mode {
+            --bg-color: #D3D1CA;
+            --text-color: #281C12;
+            --heading-color: #1D1B1B;
+            --primary-color: #8B5CF6;
+            --secondary-color: #0EA5E9;
+            --panel-bg-color: rgba(255, 255, 255, 0.5);
+            --border-color: rgba(200, 200, 200, 0.8);
+            --accent-bg-color: #EAE8E1;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Source Code Pro', monospace;
+            color: var(--heading-color);
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+        }
+
+        .glow-effect {
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.1), 0 0 30px rgba(167, 139, 250, 0.1);
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .panel {
+            background-color: var(--panel-bg-color);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: background-color 0.5s ease, border-color 0.5s ease;
+        }
+
+        /* Stilovi za modal i spinner */
+        .modal-backdrop { transition: opacity 0.3s ease; }
+        .modal-content { transition: transform 0.3s ease; }
+        .loader {
+            border-top-color: var(--primary-color);
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Stil za vizualizaciju podataka */
+        .data-viz-bar {
+            animation: rise 2s ease-in-out infinite alternate;
+        }
+        @keyframes rise {
+            from { transform: scaleY(0.1); }
+            to { transform: scaleY(1); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="relative min-h-screen flex flex-col z-10">
+
+        <!-- Header -->
+        <header class="w-full px-4 sm:px-6 lg:px-8 py-4">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <a href="#" class="text-2xl font-bold tracking-tighter gradient-text">Nuclear MD</a>
+                <nav class="hidden md:flex items-center space-x-6 text-sm">
+                    <a href="#" class="hover:text-white transition-colors duration-200">Platform</a>
+                    <a href="#" class="hover:text-white transition-colors duration-200">Company</a>
+                    <a href="#" class="hover:text-white transition-colors duration-200">News</a>
+                    <button id="ai-assistant-btn" class="hover:text-white transition-colors duration-200">Contact (AI)</button>
+                </nav>
+                <div class="flex items-center space-x-4">
+                    <button id="theme-toggle-btn" class="w-10 h-10 flex items-center justify-center rounded-full panel">
+                        <svg id="theme-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+                    </button>
+                     <button id="bionic-toggle-btn" class="w-10 h-10 flex items-center justify-center rounded-full panel font-bold text-sm">B</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Glavni sadržaj -->
+        <main class="flex-grow flex items-center px-4 sm:px-6 lg:px-8">
+            <div class="max-w-7xl w-full mx-auto grid lg:grid-cols-2 gap-16 items-center py-10">
+                
+                <!-- Leva kolona: Tekstualni sadržaj -->
+                <div class="text-center lg:text-left">
+                    <h1 class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight bionic-text">
+                        <span class="gradient-text">AI-POWERED</span> PROCESSING FOR NUCLEAR MEDICINE
+                    </h1>
+                    <p class="mt-6 max-w-xl mx-auto lg:mx-0 text-lg md:text-xl bionic-text">
+                        Nuclear MD develops one-of-a-kind high-throughput processors for advanced medical imaging analysis, delivering unprecedented speed and accuracy.
+                    </p>
+                    <div class="mt-10">
+                        <a href="#" class="inline-block bg-gradient-to-r from-sky-500 to-violet-500 text-white font-bold text-lg py-4 px-10 rounded-full shadow-lg hover:scale-105 transform transition-transform duration-300 glow-effect">
+                            Launch Platform
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Desna kolona: Ram sa slikama i AI Analiza -->
+                <div class="flex flex-col items-center space-y-6">
+                    <div class="w-full max-w-sm h-[28rem] rounded-2xl p-4 panel glow-effect">
+                        <div class="relative w-full h-full rounded-lg overflow-hidden">
+                            <img id="image1" src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/PET-CT_scan_in_a_patient_with_Hodgkin%27s_lymphoma.jpg/800px-PET-CT_scan_in_a_patient_with_Hodgkin%27s_lymphoma.jpg" alt="Nuclear Medicine Scan 1" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out opacity-100">
+                            <img id="image2" src="https://upload.wikimedia.org/wikipedia/commons/9/9a/PET_image_of_a_patient_with_cancer_of_the_esophagus.jpg" alt="Nuclear Medicine Scan 2" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out opacity-0">
+                        </div>
+                    </div>
+                    <button id="analyze-btn" class="w-full max-w-sm panel text-center py-3 px-6 rounded-lg font-semibold hover:border-slate-400 transition-colors duration-200">
+                        ✨ Analiziraj Sken pomoću AI
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Sekcija sa dodatnim informacijama -->
+        <section class="w-full px-4 sm:px-6 lg:px-8 py-16">
+            <div class="max-w-7xl mx-auto grid md:grid-cols-2 gap-12 items-center">
+                <!-- Vizualizacija podataka -->
+                <div>
+                    <h3 class="text-2xl font-bold">Real-Time Processing</h3>
+                    <p class="mt-2 bionic-text">Our AI models process petabytes of data with unparalleled efficiency, accelerating diagnostic timelines.</p>
+                    <div class="mt-6 h-32 w-full panel rounded-lg p-4 flex items-end justify-between space-x-2">
+                        <div class="data-viz-bar w-full bg-gradient-to-t from-sky-600 to-sky-400 rounded-t-sm" style="animation-delay: 0s; height: 60%;"></div>
+                        <div class="data-viz-bar w-full bg-gradient-to-t from-sky-600 to-sky-400 rounded-t-sm" style="animation-delay: 0.2s; height: 80%;"></div>
+                        <div class="data-viz-bar w-full bg-gradient-to-t from-sky-600 to-sky-400 rounded-t-sm" style="animation-delay: 0.4s; height: 50%;"></div>
+                        <div class="data-viz-bar w-full bg-gradient-to-t from-violet-600 to-violet-400 rounded-t-sm" style="animation-delay: 0.6s; height: 90%;"></div>
+                        <div class="data-viz-bar w-full bg-gradient-to-t from-violet-600 to-violet-400 rounded-t-sm" style="animation-delay: 0.8s; height: 75%;"></div>
+                        <div class="data-viz-bar w-full bg-gradient-to-t from-violet-600 to-violet-400 rounded-t-sm" style="animation-delay: 1s; height: 65%;"></div>
+                    </div>
+                </div>
+                <!-- Newsletter -->
+                <div>
+                     <h3 class="text-2xl font-bold">Stay Ahead of the Curve</h3>
+                     <p class="mt-2 bionic-text">Get the latest news and updates from Nuclear MD.</p>
+                     <form class="mt-6 flex gap-3">
+                        <input type="email" placeholder="your.email@provider.com" class="w-full px-4 py-3 rounded-md bg-transparent panel focus:ring-2 focus:ring-sky-500 focus:outline-none" required>
+                        <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 px-6 rounded-md transition-colors duration-200">
+                            Subscribe
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="w-full text-center p-8 text-sm">
+            <p>&copy; 2025 Nuclear MD. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Modali -->
+    <div id="ai-modal" class="fixed inset-0 bg-black/70 flex justify-center items-center p-4 z-50 hidden">
+        <div class="panel w-full max-w-2xl p-6 md:p-8 rounded-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold gradient-text">✨ AI Scan Analysis</h2>
+                <button class="close-modal-btn text-2xl">&times;</button>
+            </div>
+            <div class="modal-body text-slate-300 space-y-4 max-h-[60vh] overflow-y-auto"></div>
+        </div>
+    </div>
+    
+    <div id="ai-assistant-modal" class="fixed inset-0 bg-black/70 flex justify-center items-center p-4 z-50 hidden">
+        <div class="panel w-full max-w-2xl p-6 md:p-8 rounded-2xl flex flex-col h-[70vh]">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold gradient-text">🤖 AI Assistant</h2>
+                <button class="close-modal-btn text-2xl">&times;</button>
+            </div>
+            <div class="modal-body flex-grow space-y-4 overflow-y-auto" id="chat-window"></div>
+            <div class="mt-4 flex gap-2">
+                <input type="text" id="chat-input" placeholder="Ask a question..." class="w-full px-4 py-3 rounded-md bg-transparent panel focus:ring-2 focus:ring-sky-500 focus:outline-none">
+                <button id="chat-send-btn" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 px-6 rounded-md transition-colors">Send</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- 1. WebGL Pozadina ---
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            const particles = 5000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particles * 3);
+
+            for (let i = 0; i < positions.length; i++) {
+                positions[i] = (Math.random() - 0.5) * 10;
+            }
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const material = new THREE.PointsMaterial({ size: 0.005, color: 0xAAAAAA });
+            const particleSystem = new THREE.Points(geometry, material);
+            scene.add(particleSystem);
+            camera.position.z = 5;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                particleSystem.rotation.x += 0.0001;
+                particleSystem.rotation.y += 0.0002;
+                renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', () => {
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+            });
+
+            // --- 2. Promena Teme ---
+            const themeToggleBtn = document.getElementById('theme-toggle-btn');
+            const themeIcon = document.getElementById('theme-icon');
+            themeToggleBtn.addEventListener('click', () => {
+                document.body.classList.toggle('light-mode');
+                const isLight = document.body.classList.contains('light-mode');
+                themeIcon.innerHTML = isLight 
+                    ? '<path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm-.707 7.072l.707-.707a1 1 0 10-1.414-1.414l-.707.707a1 1 0 001.414 1.414zM3 11a1 1 0 100-2H2a1 1 0 100 2h1z" clip-rule="evenodd"></path>'
+                    : '<path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>';
+            });
+
+            // --- 3. Bioničko Čitanje ---
+            const bionicToggleBtn = document.getElementById('bionic-toggle-btn');
+            let bionicEnabled = false;
+            bionicToggleBtn.addEventListener('click', () => {
+                bionicEnabled = !bionicEnabled;
+                document.querySelectorAll('.bionic-text').forEach(el => {
+                    if (bionicEnabled) applyBionic(el);
+                    else removeBionic(el);
+                });
+            });
+            function applyBionic(element) {
+                if (!element.dataset.originalText) {
+                    element.dataset.originalText = element.innerHTML;
+                }
+                const textNodes = getTextNodes(element);
+                textNodes.forEach(node => {
+                    const bionicHTML = node.nodeValue.split(' ').map(word => {
+                        const len = Math.ceil(word.length / 2);
+                        return `<strong>${word.substring(0, len)}</strong>${word.substring(len)}`;
+                    }).join(' ');
+                    const span = document.createElement('span');
+                    span.innerHTML = bionicHTML;
+                    node.parentNode.replaceChild(span, node);
+                });
+            }
+            function removeBionic(element) {
+                if (element.dataset.originalText) {
+                    element.innerHTML = element.dataset.originalText;
+                }
+            }
+            function getTextNodes(node) {
+                const all = [];
+                for (node = node.firstChild; node; node = node.nextSibling) {
+                    if (node.nodeType === 3) all.push(node);
+                    else all.push(...getTextNodes(node));
+                }
+                return all;
+            }
+            
+            // --- Logika za promenu slika ---
+            const image1 = document.getElementById('image1');
+            const image2 = document.getElementById('image2');
+            if (image1 && image2) {
+                setInterval(() => {
+                    image1.classList.toggle('opacity-0');
+                    image1.classList.toggle('opacity-100');
+                    image2.classList.toggle('opacity-0');
+                    image2.classList.toggle('opacity-100');
+                }, 4000);
+            }
+
+            // --- Logika za Modale ---
+            const modals = {
+                scan: { btn: document.getElementById('analyze-btn'), modal: document.getElementById('ai-modal') },
+                assistant: { btn: document.getElementById('ai-assistant-btn'), modal: document.getElementById('ai-assistant-modal') }
+            };
+            
+            Object.values(modals).forEach(item => {
+                item.btn.addEventListener('click', () => item.modal.classList.remove('hidden'));
+                item.modal.querySelector('.close-modal-btn').addEventListener('click', () => item.modal.classList.add('hidden'));
+                item.modal.addEventListener('click', (e) => { if (e.target === item.modal) item.modal.classList.add('hidden'); });
+            });
+
+            // --- AI Analiza Skena ---
+            modals.scan.btn.addEventListener('click', async () => {
+                const modalBody = modals.scan.modal.querySelector('.modal-body');
+                modalBody.innerHTML = '<div class="flex justify-center items-center p-8"><div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12"></div></div>';
+                const prompt = "You are a medical expert assistant specializing in nuclear imaging. For a website demonstration, describe the provided PET scan image of a human torso. The scan shows significant metabolic activity (indicated by bright red and yellow areas) in the upper chest and mediastinal lymph nodes, as well as in the liver and spleen. Explain in simple, educational terms what these findings might generally suggest, without giving a specific diagnosis. Keep the tone professional but accessible for a layperson. Structure the response with a title and a few short paragraphs.";
+                const responseText = await callGemini(prompt);
+                modalBody.innerHTML = responseText.replace(/\n/g, '<br>');
+            });
+
+            // --- AI Asistent Čet ---
+            const chatWindow = document.getElementById('chat-window');
+            const chatInput = document.getElementById('chat-input');
+            const chatSendBtn = document.getElementById('chat-send-btn');
+            
+            const handleSend = async () => {
+                const userQuery = chatInput.value.trim();
+                if (!userQuery) return;
+
+                appendMessage(userQuery, 'user');
+                chatInput.value = '';
+                appendMessage('<div class="loader ease-linear rounded-full border-2 border-t-2 border-gray-200 h-6 w-6"></div>', 'assistant');
+
+                const prompt = `You are a helpful and concise AI assistant for Nuclear MD, a cutting-edge medical technology company. Answer the user's question: "${userQuery}"`;
+                const responseText = await callGemini(prompt);
+                
+                const thinkingBubble = chatWindow.querySelector('.assistant-message:last-child');
+                thinkingBubble.innerHTML = responseText.replace(/\n/g, '<br>');
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            };
+
+            chatSendBtn.addEventListener('click', handleSend);
+            chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleSend(); });
+
+            function appendMessage(text, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `${sender}-message p-3 rounded-lg max-w-xs md:max-w-md ${sender === 'user' ? 'bg-sky-600 ml-auto' : 'bg-slate-700 mr-auto'}`;
+                messageDiv.innerHTML = text;
+                chatWindow.appendChild(messageDiv);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            // --- Generička Gemini Funkcija ---
+            async function callGemini(prompt) {
+                try {
+                    const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                    const apiKey = ""; // Automatski se dodaje
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`API greška: ${response.status}`);
+                    const result = await response.json();
+                    if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                        return result.candidates[0].content.parts[0].text;
+                    } else {
+                        throw new Error("Nevalidan odgovor od API-ja.");
+                    }
+                } catch (error) {
+                    console.error("Greška pri pozivu Gemini API-ja:", error);
+                    return `<p class="text-red-400">Došlo je do greške. Molimo pokušajte ponovo.</p>`;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
